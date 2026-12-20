@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1" />
+  <title>HyperFrames Short</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #141216;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #stage { position: fixed; inset: 0; }
+    #hud {
+      position: fixed;
+      top: 72px;
+      left: 64px;
+      right: 64px;
+      display: flex;
+      justify-content: space-between;
+      color: rgba(255,255,255,0.75);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      pointer-events: none;
+    }
+    #sub-wrap {
+      position: fixed;
+      top: 74%;
+      left: 8%;
+      right: 8%;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #sub-pill {
+      padding: 18px 44px;
+      border-radius: 999px;
+      background: rgba(14, 12, 16, 0.8);
+      border: 3px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-size: 82px;
+      font-weight: 900;
+      text-shadow: 0 4px 14px rgba(0,0,0,0.85);
+      opacity: 0;
+      transition: opacity 80ms linear;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="hud"><span id="station-label">S1_TAVAN</span><span id="time-label">00.0s</span></div>
+  <div id="sub-wrap"><div id="sub-pill"></div></div>
+
+  <script type="module">
+    import * as THREE from "https://esm.sh/three@0.170.0";
+
+    const WIDTH = 1080, HEIGHT = 1920, FPS = 30;
+    const LINES = [
+      { start: 0.0, end: 5.5, station: "S1_TAVAN", mood: "GUN_BASLANGIC", text: "MUTFAKTA İŞLER" },
+      { start: 5.5, end: 14.0, station: "S2_ODAK", mood: "OGLEN_ACIK", text: "TEZGÂH SIRRI" },
+      { start: 14.0, end: 32.0, station: "S3_OCAK", mood: "DONUS_AKSAM", text: "KAZAN HARLANDI" },
+      { start: 32.0, end: 53.3, station: "S2_ODAK", mood: "SON_KARAR", text: "SON KARAR" },
+    ];
+
+    const STATIONS = {
+      S1_TAVAN: { pos: [0, 4.4, 6.4], look: [0, 1.2, 0.3], fov: 68 },
+      S2_ODAK:  { pos: [-1.1, 1.85, 3.7], look: [0, 1.45, 0.3], fov: 56 },
+      S3_OCAK:  { pos: [2.3, 2.0, 4.9], look: [0.8, 1.0, 1.5], fov: 62 },
+    };
+
+    const MOODS = {
+      GUN_BASLANGIC: { bg: 0x486581, dir: 0xfff1d6, int: 1.7 },
+      OGLEN_ACIK:    { bg: 0x5b7fa6, dir: 0xffe6c2, int: 1.95 },
+      DONUS_AKSAM:   { bg: 0x2b3954, dir: 0xc5d8f0, int: 1.5 },
+      SON_KARAR:     { bg: 0x1c1824, dir: 0xffd199, int: 2.15 },
+    };
+
+    let amps = [];
+    try {
+      const res = await fetch("../public/audio/voice_amp.json");
+      if (res.ok) {
+        const j = await res.json();
+        if (Array.isArray(j.amps)) amps = j.amps;
+      }
+    } catch (_) {}
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(WIDTH, HEIGHT);
+    document.getElementById("stage").appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(65, WIDTH / HEIGHT, 0.1, 100);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.9);
+    const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.7);
+    dirLight.position.set(5, 9, 6);
+    scene.add(ambient, dirLight);
+
+    // Zemin & tezgâh & kazan
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0x8f6b4d }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.52, 0.75), new THREE.MeshStandardMaterial({ color: 0x4a3323 }));
+    counter.position.set(0, 0.26, 2.45);
+    scene.add(counter);
+
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.48, 20), new THREE.MeshStandardMaterial({ color: 0x363d47 }));
+    pot.position.set(1.85, 0.74, 2.35);
+    scene.add(pot);
+
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0xff8533, emissive: 0xff5500, emissiveIntensity: 1.5 }));
+    flame.position.set(1.85, 0.54, 2.35);
+    scene.add(flame);
+
+    // Karakter (dış omuz pivotu + şapka + ağız)
+    const charGroup = new THREE.Group();
+    charGroup.position.set(0, 1.05, 0.2);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.84, 0.38), new THREE.MeshStandardMaterial({ color: 0x2d5282 }));
+    body.position.y = 0.12;
+    charGroup.add(body);
+
+    const makeArm = (side) => {
+      const g = new THREE.Group();
+      g.position.set(side * 0.56, 0.42, 0);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.16), new THREE.MeshStandardMaterial({ color: 0x2d5282 }));
+      m.position.y = -0.26;
+      g.add(m);
+      charGroup.add(g);
+      return g;
+    };
+    const leftArm = makeArm(-1);
+    const rightArm = makeArm(1);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 0.92;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 24, 24), new THREE.MeshStandardMaterial({ color: 0xf2c6a0 }));
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.425, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x35251b })
+    );
+    cap.position.set(0, 0.06, -0.02);
+    cap.rotation.x = -0.14;
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.06), new THREE.MeshStandardMaterial({ color: 0x2b0d0d }));
+    mouth.position.set(0, -0.14, 0.38);
+    headGroup.add(head, cap, mouth);
+    charGroup.add(headGroup);
+    scene.add(charGroup);
+
+    const pill = document.getElementById("sub-pill");
+    const stationEl = document.getElementById("station-label");
+    const timeEl = document.getElementById("time-label");
+
+    function renderFrame(frame) {
+      const t = frame / FPS;
+      const seg = LINES.find((l) => t >= l.start && t < l.end) || LINES[LINES.length - 1];
+      const st = STATIONS[seg.station];
+      const md = MOODS[seg.mood];
+
+      scene.background = new THREE.Color(md.bg);
+      dirLight.color.setHex(md.dir);
+      dirLight.intensity = md.int;
+
+      camera.position.set(...st.pos);
+      camera.lookAt(...st.look);
+      camera.fov = st.fov;
+      camera.updateProjectionMatrix();
+
+      const amp = amps[frame] ?? (Math.abs(Math.sin(t * 11)) * 0.65);
+      mouth.scale.y = Math.max(0.2, Math.min(2.4, amp * 2.2));
+      leftArm.rotation.z = 0.25 + Math.sin(t * 5.6) * 0.35;
+      rightArm.rotation.z = -0.25 - Math.cos(t * 5.0) * 0.35;
+      flame.scale.setScalar(0.85 + Math.sin(t * 15) * 0.2);
+
+      stationEl.textContent = seg.station;
+      timeEl.textContent = `${t.toFixed(1)}s`;
+      pill.textContent = seg.text;
+      pill.style.opacity = amp > 0.08 ? "1" : "0.65";
+
+      renderer.render(scene, camera);
+    }
+
+    window.__HF_SEEK__ = (frame) => renderFrame(frame);
+    renderFrame(0);
+  </script>
+</body>
+</html>
