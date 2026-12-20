@@ -1,0 +1,5 @@
+.venv-olcum/
+out/
+node_modules/
+*.mp4
+*.wav
