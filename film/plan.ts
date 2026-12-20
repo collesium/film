@@ -8,11 +8,23 @@ export const SCRIPT = [
 
 export const WORDS = SCRIPT.split(/\s+/).filter(Boolean);
 
+function trLower(s: string): string {
+  return s
+    .replace(/İ/g, "i")
+    .replace(/I/g, "ı")
+    .replace(/Ğ/g, "ğ")
+    .replace(/Ü/g, "ü")
+    .replace(/Ş/g, "ş")
+    .replace(/Ö/g, "ö")
+    .replace(/Ç/g, "ç")
+    .toLowerCase();
+}
+
 export function wi(word: string, occurrence = 1): number {
-  const target = word.toLocaleLowerCase("tr");
+  const target = trLower(word.replace(/[",.!?]/g, ""));
   let count = 0;
   for (let i = 0; i < WORDS.length; i++) {
-    const clean = WORDS[i].replace(/[",.!?]/g, "").toLocaleLowerCase("tr");
+    const clean = trLower(WORDS[i].replace(/[",.!?]/g, ""));
     if (clean === target) {
       count += 1;
       if (count === occurrence) return i;
@@ -27,7 +39,7 @@ export interface WordTime {
   end: number;
 }
 
-// Ses kaydi gelene kadar yaklasik hece tahmini (Whisper cikti ile degistirilecek).
+// İlk kelime 0.0 sn'de baslayacak sekilde yer tutucu zamanlar (Whisper gelince degisecek).
 export const TIMES: WordTime[] = WORDS.map((word, i) => {
   const start = Number((i * 0.92).toFixed(2));
   return { word, start, end: Number((start + 0.72).toFixed(2)) };
