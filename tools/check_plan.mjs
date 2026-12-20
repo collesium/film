@@ -1,28 +1,4 @@
-import fs from "node:fs";
-import vm from "node:vm";
-
-let code = fs.readFileSync(new URL("../film/plan.ts", import.meta.url), "utf8");
-code = code
-  .replace(/export\s+(interface|type)\s+\w+[\s\S]*?\n\}\n?/g, "")
-  .replace(/export\s+type\s+\w+\s*=\s*[^;\n]+;\n?/g, "")
-  .replace(/export\s+function\s+wi\s*\(([^)]*)\)\s*:\s*number/g, (_, args) => {
-    const cleanArgs = args
-      .split(",")
-      .map((a) => a.split(":")[0].trim())
-      .filter(Boolean)
-      .join(", ");
-    return `function wi(${cleanArgs})`;
-  })
-  .replace(/:\s*(WordTime\[\]|Record<[^>]+>|CameraEvent\[\]|Array<\{[^}]+\}>|FaceCue\[\])/g, "")
-  .replace(/export\s+/g, "");
-
-const sandbox = { console };
-vm.createContext(sandbox);
-vm.runInContext(
-  `${code}\nglobalThis.__PLAN__ = { SCRIPT, WORDS, TIMES, STATIONS, CAMERA, LIGHTS, FACES, NAMED };`,
-  sandbox
-);
-const plan = sandbox.__PLAN__;
+import * as plan from "../film/plan.ts";
 
 const gates = [];
 const push = (codeId, status, detail) => gates.push({ code: codeId, status, detail });
