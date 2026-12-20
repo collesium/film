@@ -1,23 +1,31 @@
 import fs from "node:fs";
+import vm from "node:vm";
 
-const raw = fs.readFileSync(new URL("../film/plan.ts", import.meta.url), "utf8");
-const js = raw
-  .replace(/export (interface|type) [\s\S]*?\n\}\n?/g, "")
-  .replace(/export type \w+ = [^;\n]+;\n?/g, "")
-  .replace(/: WordTime\[\]/g, "")
-  .replace(/: Record<StationId, Station>/g, "")
-  .replace(/: CameraEvent\[\]/g, "")
-  .replace(/: Array<\{[^}]+\}>/g, "")
-  .replace(/: FaceCue\[\]/g, "")
-  .replace(/: Record<string, \{[^}]+\}>/g, "")
-  .replace(/export function wi\(([^)]+)\): number/g, "function wi($1)")
-  .replace(/export /g, "");
+let code = fs.readFileSync(new URL("../film/plan.ts", import.meta.url), "utf8");
+code = code
+  .replace(/export\s+(interface|type)\s+\w+[\s\S]*?\n\}\n?/g, "")
+  .replace(/export\s+type\s+\w+\s*=\s*[^;\n]+;\n?/g, "")
+  .replace(/export\s+function\s+wi\s*\(([^)]*)\)\s*:\s*number/g, (_, args) => {
+    const cleanArgs = args
+      .split(",")
+      .map((a) => a.split(":")[0].trim())
+      .filter(Boolean)
+      .join(", ");
+    return `function wi(${cleanArgs})`;
+  })
+  .replace(/:\s*(WordTime\[\]|Record<[^>]+>|CameraEvent\[\]|Array<\{[^}]+\}>|FaceCue\[\])/g, "")
+  .replace(/export\s+/g, "");
 
-const fn = new Function(`${js}; return { SCRIPT, WORDS, TIMES, STATIONS, CAMERA, LIGHTS, FACES, NAMED };`);
-const plan = fn();
+const sandbox = { console };
+vm.createContext(sandbox);
+vm.runInContext(
+  `${code}\nglobalThis.__PLAN__ = { SCRIPT, WORDS, TIMES, STATIONS, CAMERA, LIGHTS, FACES, NAMED };`,
+  sandbox
+);
+const plan = sandbox.__PLAN__;
 
 const gates = [];
-const push = (code, status, detail) => gates.push({ code, status, detail });
+const push = (codeId, status, detail) => gates.push({ code: codeId, status, detail });
 
 const dur = plan.TIMES.at(-1)?.end ?? 0;
 push("S01", dur >= 40 && dur <= 78 ? "GEÇTİ" : "KALDI", `sure=${dur}sn (hedef 40-78)`);
