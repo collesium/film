@@ -29,25 +29,63 @@ class CanvasErrorBoundary extends React.Component<
   }
 }
 
-function makeMouthTexture(openAmount: number): THREE.CanvasTexture {
+function makeFaceCompositeTexture(
+  mouthOpen: number,
+  speaking: boolean
+): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 128;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const h = Math.max(8, Math.min(68, openAmount * 64));
-  ctx.fillStyle = "#2b0d0d";
-  ctx.strokeStyle = "#141414";
+  // Kaşlar
+  ctx.strokeStyle = "#181412";
+  ctx.lineWidth = 16;
+  ctx.lineCap = "round";
+  const lift = speaking ? -14 : 0;
+  ctx.beginPath();
+  ctx.moveTo(128, 185 + lift);
+  ctx.lineTo(216, 165 + lift);
+  ctx.moveTo(296, 165 + lift);
+  ctx.lineTo(384, 185 + lift);
+  ctx.stroke();
+
+  // Gözler
+  ctx.fillStyle = "#181412";
+  ctx.beginPath();
+  ctx.arc(178, 234, 24, 0, Math.PI * 2);
+  ctx.arc(334, 234, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(186, 226, 7, 0, Math.PI * 2);
+  ctx.arc(342, 226, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hafif burun gölgesi (çıkıntı/kutu olmadan)
+  ctx.strokeStyle = "rgba(65, 38, 22, 0.55)";
   ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.ellipse(128, 64, 48, h * 0.5, 0, 0, Math.PI * 2);
+  ctx.moveTo(256, 235);
+  ctx.lineTo(246, 292);
+  ctx.lineTo(268, 298);
+  ctx.stroke();
+
+  // Ağız
+  const openH = Math.max(8, Math.min(54, mouthOpen * 48));
+  ctx.fillStyle = "#3a1212";
+  ctx.strokeStyle = "#181412";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.ellipse(256, 362, 46, openH * 0.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  if (openAmount > 0.25) {
-    ctx.fillStyle = "#f4f1ea";
-    ctx.fillRect(96, 36, 64, 12);
+  if (mouthOpen > 0.28) {
+    ctx.fillStyle = "#f5f2eb";
+    ctx.fillRect(224, 340, 64, 11);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -55,35 +93,34 @@ function makeMouthTexture(openAmount: number): THREE.CanvasTexture {
   return tex;
 }
 
-function makeFaceTexture(speaking: boolean): THREE.CanvasTexture {
+function makeBackdropTexture(bgTop: string, bgBottom: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
+  canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = "#141414";
-  ctx.lineWidth = 14;
-  ctx.lineCap = "round";
-  const browLift = speaking ? -10 : 0;
-  ctx.beginPath();
-  ctx.moveTo(145, 195 + browLift);
-  ctx.lineTo(222, 175 + browLift);
-  ctx.moveTo(290, 175 + browLift);
-  ctx.lineTo(367, 195 + browLift);
-  ctx.stroke();
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, bgTop);
+  grad.addColorStop(1, bgBottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = "#141414";
-  ctx.beginPath();
-  ctx.arc(196, 236, 20, 0, Math.PI * 2);
-  ctx.arc(316, 236, 20, 0, Math.PI * 2);
-  ctx.fill();
+  // Yatay mimari çizgiler / doku
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.lineWidth = 2;
+  for (let y = 40; y < canvas.height; y += 56) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
 
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(203, 229, 6, 0, Math.PI * 2);
-  ctx.arc(323, 229, 6, 0, Math.PI * 2);
-  ctx.fill();
+  // Pencere / kemer parıltısı
+  const glow = ctx.createRadialGradient(512, 210, 20, 512, 210, 260);
+  glow.addColorStop(0, "rgba(255, 236, 196, 0.45)");
+  glow.addColorStop(1, "rgba(255, 236, 196, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -132,8 +169,8 @@ const CameraRig: React.FC<{ timeSec: number }> = ({ timeSec }) => {
     const pA = STATIONS[prev];
     const pB = STATIONS[target];
 
-    const swayX = Math.sin(timeSec * 1.1) * 0.24;
-    const swayY = Math.cos(timeSec * 0.8) * 0.12;
+    const swayX = Math.sin(timeSec * 1.1) * 0.2;
+    const swayY = Math.cos(timeSec * 0.8) * 0.1;
 
     camera.position.set(
       lerp(pA.pos[0], pB.pos[0], alpha) + swayX,
@@ -158,234 +195,220 @@ const CameraRig: React.FC<{ timeSec: number }> = ({ timeSec }) => {
 
 const AnimatedCharacter: React.FC<{
   timeSec: number;
-  activeWord: string;
   stationKey: StationKey;
   mouthOpen: number;
   isSpeaking: boolean;
 }> = ({ timeSec, stationKey, mouthOpen, isSpeaking }) => {
-  const faceTex = useMemo(() => makeFaceTexture(isSpeaking), [isSpeaking]);
-  const mouthTex = useMemo(() => makeMouthTexture(mouthOpen), [mouthOpen]);
+  const faceTex = useMemo(
+    () => makeFaceCompositeTexture(mouthOpen, isSpeaking),
+    [mouthOpen, isSpeaking]
+  );
 
-  const emphasis = isSpeaking ? 1 : 0.3;
-  const stride = Math.sin(timeSec * 4.4);
-  const bounce = Math.abs(Math.cos(timeSec * 4.4)) * 0.09 * emphasis;
+  const emphasis = isSpeaking ? 1 : 0.35;
+  const stride = Math.sin(timeSec * 4.2);
+  const bounce = Math.abs(Math.cos(timeSec * 4.2)) * 0.07 * emphasis;
   const torsoRotY =
-    Math.sin(timeSec * 1.7) * 0.22 +
-    (stationKey === "S3_OCAK" ? -0.25 : stationKey === "S2_ODAK" ? 0.18 : 0);
+    Math.sin(timeSec * 1.5) * 0.16 +
+    (stationKey === "S3_OCAK" ? -0.18 : stationKey === "S2_ODAK" ? 0.14 : 0);
 
-  const leftArmRotZ = 0.55 + Math.sin(timeSec * 6.4) * 0.52 * emphasis;
-  const rightArmRotZ = -0.55 - Math.cos(timeSec * 5.8) * 0.52 * emphasis;
-  const headPitch = Math.sin(timeSec * 7.2) * 0.08 * emphasis;
-  const headRoll = Math.cos(timeSec * 3.5) * 0.09 * emphasis;
+  const leftArmRotZ = 0.25 + Math.sin(timeSec * 5.6) * 0.38 * emphasis;
+  const rightArmRotZ = -0.25 - Math.cos(timeSec * 5.0) * 0.38 * emphasis;
+  const headPitch = Math.sin(timeSec * 6.5) * 0.06 * emphasis;
+  const headRoll = Math.cos(timeSec * 3.2) * 0.07 * emphasis;
 
   return (
-    <group position={[0, 0.92 + bounce, 0.45]} rotation={[0, torsoRotY, 0]}>
-      <mesh position={[-0.22, -0.45, stride * 0.14]} rotation={[stride * 0.38, 0, 0]}>
-        <boxGeometry args={[0.19, 0.66, 0.19]} />
-        <meshStandardMaterial color="#253246" />
+    <group position={[0, 1.05 + bounce, 0.2]} rotation={[0, torsoRotY, 0]}>
+      {/* Bacaklar */}
+      <mesh position={[-0.2, -0.58, stride * 0.1]} rotation={[stride * 0.3, 0, 0]}>
+        <boxGeometry args={[0.18, 0.72, 0.18]} />
+        <meshStandardMaterial color="#233044" />
       </mesh>
-      <mesh position={[0.22, -0.45, -stride * 0.14]} rotation={[-stride * 0.38, 0, 0]}>
-        <boxGeometry args={[0.19, 0.66, 0.19]} />
-        <meshStandardMaterial color="#253246" />
-      </mesh>
-
-      <mesh position={[0, 0.18, 0]}>
-        <boxGeometry args={[0.82, 0.88, 0.44]} />
-        <meshStandardMaterial color="#2b4c7e" />
-      </mesh>
-      <mesh position={[0, 0.58, 0.04]}>
-        <boxGeometry args={[0.52, 0.12, 0.36]} />
-        <meshStandardMaterial color="#d9c3a3" />
+      <mesh position={[0.2, -0.58, -stride * 0.1]} rotation={[-stride * 0.3, 0, 0]}>
+        <boxGeometry args={[0.18, 0.72, 0.18]} />
+        <meshStandardMaterial color="#233044" />
       </mesh>
 
-      <group position={[-0.54, 0.5, 0]} rotation={[0.2 * emphasis, 0, leftArmRotZ]}>
-        <mesh position={[0, -0.28, 0]}>
-          <boxGeometry args={[0.17, 0.58, 0.17]} />
-          <meshStandardMaterial color="#2b4c7e" />
+      {/* Gövde */}
+      <mesh position={[0, 0.12, 0]}>
+        <boxGeometry args={[0.76, 0.84, 0.38]} />
+        <meshStandardMaterial color="#2d5282" />
+      </mesh>
+
+      {/* Sol Kol (pivot dışarıda) */}
+      <group position={[-0.56, 0.42, 0]} rotation={[0, 0, leftArmRotZ]}>
+        <mesh position={[0, -0.26, 0]}>
+          <boxGeometry args={[0.16, 0.52, 0.16]} />
+          <meshStandardMaterial color="#2d5282" />
         </mesh>
-        <mesh position={[0, -0.61, 0]}>
-          <sphereGeometry args={[0.12, 12, 12]} />
+        <mesh position={[0, -0.56, 0]}>
+          <sphereGeometry args={[0.11, 12, 12]} />
           <meshStandardMaterial color="#f2c6a0" />
         </mesh>
       </group>
 
-      <group position={[0.54, 0.5, 0]} rotation={[-0.2 * emphasis, 0, rightArmRotZ]}>
-        <mesh position={[0, -0.28, 0]}>
-          <boxGeometry args={[0.17, 0.58, 0.17]} />
-          <meshStandardMaterial color="#2b4c7e" />
+      {/* Sağ Kol (pivot dışarıda) */}
+      <group position={[0.56, 0.42, 0]} rotation={[0, 0, rightArmRotZ]}>
+        <mesh position={[0, -0.26, 0]}>
+          <boxGeometry args={[0.16, 0.52, 0.16]} />
+          <meshStandardMaterial color="#2d5282" />
         </mesh>
-        <mesh position={[0, -0.61, 0]}>
-          <sphereGeometry args={[0.12, 12, 12]} />
+        <mesh position={[0, -0.56, 0]}>
+          <sphereGeometry args={[0.11, 12, 12]} />
           <meshStandardMaterial color="#f2c6a0" />
         </mesh>
       </group>
 
-      <group position={[0, 0.96, 0]} rotation={[headPitch, 0, headRoll]}>
+      {/* Kafa + Tek Yüz Katmanı */}
+      <group position={[0, 0.92, 0]} rotation={[headPitch, 0, headRoll]}>
         <mesh>
-          <sphereGeometry args={[0.4, 22, 22]} />
+          <sphereGeometry args={[0.39, 24, 24]} />
           <meshStandardMaterial color="#f2c6a0" />
         </mesh>
-        <mesh position={[0, 0.24, -0.02]}>
-          <cylinderGeometry args={[0.36, 0.42, 0.22, 20]} />
+        <mesh position={[0, 0.25, -0.02]}>
+          <cylinderGeometry args={[0.33, 0.4, 0.18, 22]} />
           <meshStandardMaterial color="#3c2a1e" />
         </mesh>
-        <mesh position={[0, 0.04, 0.38]}>
+        <mesh position={[0, 0.02, 0.395]}>
           <planeGeometry args={[0.68, 0.68]} />
-          <meshBasicMaterial map={faceTex} transparent side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[0, -0.17, 0.395]} scale={[1, 0.55 + mouthOpen * 0.75, 1]}>
-          <planeGeometry args={[0.36, 0.22]} />
-          <meshBasicMaterial map={mouthTex} transparent side={THREE.DoubleSide} />
+          <meshBasicMaterial
+            map={faceTex}
+            transparent
+            depthWrite={false}
+            polygonOffset
+            polygonOffsetFactor={-2}
+          />
         </mesh>
       </group>
     </group>
   );
 };
 
-const SceneStructures: React.FC<{ timeSec: number; stationKey: StationKey }> = ({
-  timeSec,
-  stationKey,
-}) => {
+const SceneStructures: React.FC<{
+  timeSec: number;
+  stationKey: StationKey;
+  backdropTex: THREE.CanvasTexture;
+}> = ({ timeSec, stationKey, backdropTex }) => {
   const flameScale = 0.85 + Math.sin(timeSec * 15) * 0.22;
   const steamOffset = (timeSec * 0.7) % 1.4;
 
   return (
     <group>
+      {/* Zemin */}
       <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[22, 22]} />
-        <meshStandardMaterial color="#b4865c" />
-      </mesh>
-      {[-3, 0, 3].map((x) => (
-        <mesh key={x} position={[x, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.08, 14]} />
-          <meshStandardMaterial color="#7d5838" />
-        </mesh>
-      ))}
-
-      <mesh position={[0, 2.9, -4.4]}>
-        <boxGeometry args={[18, 5.8, 0.45]} />
-        <meshStandardMaterial color="#8a6242" />
-      </mesh>
-      <mesh position={[0, 3.3, -4.12]}>
-        <boxGeometry args={[3.2, 2.2, 0.15]} />
-        <meshStandardMaterial color="#e8dcc4" />
-      </mesh>
-      <mesh position={[0, 3.3, -4.04]}>
-        <boxGeometry args={[0.14, 2.2, 0.22]} />
-        <meshStandardMaterial color="#4a3220" />
-      </mesh>
-      <mesh position={[0, 3.3, -4.04]}>
-        <boxGeometry args={[3.2, 0.14, 0.22]} />
-        <meshStandardMaterial color="#4a3220" />
+        <planeGeometry args={[24, 24]} />
+        <meshStandardMaterial color="#8f6b4d" />
       </mesh>
 
-      <mesh position={[-6.8, 2.6, 0.4]} rotation={[0, Math.PI / 2, 0]}>
-        <boxGeometry args={[12, 5.2, 0.35]} />
-        <meshStandardMaterial color="#785639" />
-      </mesh>
-      <mesh position={[6.8, 2.6, 0.4]} rotation={[0, -Math.PI / 2, 0]}>
-        <boxGeometry args={[12, 5.2, 0.35]} />
-        <meshStandardMaterial color="#785639" />
+      {/* Arka duvar: gradyan + pencere dokusu */}
+      <mesh position={[0, 3.0, -4.8]}>
+        <planeGeometry args={[22, 8.5]} />
+        <meshBasicMaterial map={backdropTex} />
       </mesh>
 
-      <mesh position={[0, 0.48, 1.65]}>
-        <boxGeometry args={[4.2, 0.96, 1.0]} />
-        <meshStandardMaterial color="#583b25" />
+      {/* Yan paneller */}
+      <mesh position={[-7.5, 2.8, 0.5]} rotation={[0, Math.PI / 2, 0]}>
+        <boxGeometry args={[14, 6, 0.35]} />
+        <meshStandardMaterial color="#594335" />
       </mesh>
-      <mesh position={[1.15, 1.24, 1.65]}>
-        <cylinderGeometry args={[0.42, 0.48, 0.56, 20]} />
-        <meshStandardMaterial color="#3c434d" />
-      </mesh>
-      <mesh position={[1.15, 0.97, 1.65]} scale={[flameScale, flameScale, flameScale]}>
-        <coneGeometry args={[0.32, 0.24, 12]} />
-        <meshStandardMaterial color="#ff7b29" emissive="#ff5500" emissiveIntensity={1.4} />
-      </mesh>
-      <mesh position={[1.15, 1.65 + steamOffset, 1.65]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.24 + steamOffset * 0.12, 0.04, 10, 20]} />
-        <meshStandardMaterial color="#eceff4" transparent opacity={0.45} />
+      <mesh position={[7.5, 2.8, 0.5]} rotation={[0, -Math.PI / 2, 0]}>
+        <boxGeometry args={[14, 6, 0.35]} />
+        <meshStandardMaterial color="#594335" />
       </mesh>
 
-      <mesh position={[-3.3, 2.5, -3.9]}>
-        <boxGeometry args={[2.8, 0.16, 0.6]} />
-        <meshStandardMaterial color="#4a3220" />
+      {/* Alçak ön tezgâh (karakteri kesmez) */}
+      <mesh position={[0, 0.26, 2.45]}>
+        <boxGeometry args={[4.4, 0.52, 0.75]} />
+        <meshStandardMaterial color="#4a3323" />
       </mesh>
-      <mesh position={[3.3, 2.2, -3.9]}>
-        <boxGeometry args={[2.8, 0.16, 0.6]} />
-        <meshStandardMaterial color="#4a3220" />
+
+      {/* Sağda kazan / ocak */}
+      <mesh position={[1.85, 0.74, 2.35]}>
+        <cylinderGeometry args={[0.38, 0.44, 0.48, 20]} />
+        <meshStandardMaterial color="#363d47" />
       </mesh>
-      <mesh position={[-3.9, 2.86, -3.85]}>
-        <cylinderGeometry args={[0.25, 0.25, 0.56, 16]} />
-        <meshStandardMaterial color="#4f7c8a" />
+      <mesh position={[1.85, 0.52, 2.35]} scale={[flameScale, flameScale, flameScale]}>
+        <coneGeometry args={[0.28, 0.2, 12]} />
+        <meshStandardMaterial color="#ff8533" emissive="#ff5500" emissiveIntensity={1.4} />
       </mesh>
-      <mesh position={[-2.9, 2.8, -3.85]}>
-        <boxGeometry args={[0.5, 0.45, 0.45]} />
-        <meshStandardMaterial color="#c48b3f" />
+      <mesh position={[1.85, 1.15 + steamOffset, 2.35]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.22 + steamOffset * 0.1, 0.035, 10, 20]} />
+        <meshStandardMaterial color="#f1f5f9" transparent opacity={0.4} />
       </mesh>
-      <mesh position={[3.4, 2.58, -3.85]}>
-        <cylinderGeometry args={[0.34, 0.38, 0.64, 18]} />
-        <meshStandardMaterial color="#9c4a38" />
+
+      {/* Duvar rafları ve objeler */}
+      <mesh position={[-3.4, 2.6, -4.2]}>
+        <boxGeometry args={[2.6, 0.14, 0.5]} />
+        <meshStandardMaterial color="#3b281c" />
+      </mesh>
+      <mesh position={[3.4, 2.3, -4.2]}>
+        <boxGeometry args={[2.6, 0.14, 0.5]} />
+        <meshStandardMaterial color="#3b281c" />
+      </mesh>
+      <mesh position={[-3.9, 2.9, -4.15]}>
+        <cylinderGeometry args={[0.24, 0.24, 0.5, 16]} />
+        <meshStandardMaterial color="#4e7c8a" />
+      </mesh>
+      <mesh position={[3.5, 2.62, -4.15]}>
+        <cylinderGeometry args={[0.3, 0.34, 0.56, 18]} />
+        <meshStandardMaterial color="#9e4d3b" />
       </mesh>
 
       {stationKey === "S2_ODAK" ? (
-        <mesh position={[-1.05, 1.04, 1.65]} rotation={[0, 0.35, 0]}>
-          <boxGeometry args={[0.75, 0.14, 0.52]} />
+        <mesh position={[-1.4, 0.58, 2.35]} rotation={[0, 0.3, 0]}>
+          <boxGeometry args={[0.7, 0.1, 0.48]} />
           <meshStandardMaterial color="#d8b878" />
         </mesh>
       ) : null}
       {stationKey === "S3_OCAK" ? (
-        <mesh position={[1.15, 0.98, 1.65]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.65 + Math.sin(timeSec * 8) * 0.06, 0.05, 12, 28]} />
+        <mesh position={[1.85, 0.55, 2.35]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.62 + Math.sin(timeSec * 8) * 0.05, 0.045, 12, 28]} />
           <meshStandardMaterial color="#ff9d42" emissive="#ff6a00" emissiveIntensity={1.6} />
         </mesh>
       ) : null}
-
-      <mesh position={[-3.6, 0.55, -1.2]} rotation={[0, 0.28, 0]}>
-        <boxGeometry args={[1.15, 1.15, 1.15]} />
-        <meshStandardMaterial color="#8c6239" />
-      </mesh>
-      <mesh position={[3.7, 0.52, -0.6]}>
-        <cylinderGeometry args={[0.52, 0.56, 1.04, 18]} />
-        <meshStandardMaterial color="#755231" />
-      </mesh>
-
-      <mesh position={[0, 4.9, 0.3]}>
-        <cylinderGeometry args={[0.65, 0.25, 0.38, 22]} />
-        <meshStandardMaterial color="#d6b47c" />
-      </mesh>
     </group>
   );
 };
 
 const Scene: React.FC<{
   timeSec: number;
-  activeWord: string;
   mouthOpen: number;
   isSpeaking: boolean;
-}> = ({ timeSec, activeWord, mouthOpen, isSpeaking }) => {
+}> = ({ timeSec, mouthOpen, isSpeaking }) => {
   const stationKey = useMemo(() => getActiveStationKey(timeSec), [timeSec]);
 
-  const lightMood = useMemo(() => {
+  const palette = useMemo(() => {
     let mood = LIGHTS[0]?.id ?? "GUN_BASLANGIC";
     for (const l of LIGHTS) {
       const t = TIMES[l.fromWord]?.start ?? 0;
       if (timeSec >= t) mood = l.id;
     }
-    if (mood === "OGLEN_ACIK") return { bg: "#e2c398", dir: "#ffe2b8", int: 1.95 };
-    if (mood === "DONUS_AKSAM") return { bg: "#6c7a96", dir: "#c5d8f0", int: 1.45 };
-    if (mood === "SON_KARAR") return { bg: "#3a312c", dir: "#ffd199", int: 2.15 };
-    return { bg: "#d9c3a3", dir: "#fff1d6", int: 1.65 };
+    if (mood === "OGLEN_ACIK")
+      return { top: "#5b7fa6", bottom: "#d9b482", dir: "#ffe6c2", int: 1.95 };
+    if (mood === "DONUS_AKSAM")
+      return { top: "#2b3954", bottom: "#7d6875", dir: "#c5d8f0", int: 1.5 };
+    if (mood === "SON_KARAR")
+      return { top: "#1c1824", bottom: "#5c3b2e", dir: "#ffd199", int: 2.15 };
+    return { top: "#486581", bottom: "#c7a37a", dir: "#fff1d6", int: 1.7 };
   }, [timeSec]);
+
+  const backdropTex = useMemo(
+    () => makeBackdropTexture(palette.top, palette.bottom),
+    [palette.top, palette.bottom]
+  );
 
   return (
     <>
-      <color attach="background" args={[lightMood.bg]} />
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[5, 9, 6]} intensity={lightMood.int} color={lightMood.dir} />
+      <color attach="background" args={[palette.top]} />
+      <ambientLight intensity={0.9} />
+      <directionalLight position={[5, 9, 6]} intensity={palette.int} color={palette.dir} />
 
-      <SceneStructures timeSec={timeSec} stationKey={stationKey} />
+      <SceneStructures
+        timeSec={timeSec}
+        stationKey={stationKey}
+        backdropTex={backdropTex}
+      />
       <AnimatedCharacter
         timeSec={timeSec}
-        activeWord={activeWord}
         stationKey={stationKey}
         mouthOpen={mouthOpen}
         isSpeaking={isSpeaking}
@@ -421,43 +444,50 @@ export const ShortMain: React.FC = () => {
         ? Math.min(1, Math.abs(Math.sin(timeSec * 14.5)) * 0.65 + 0.25)
         : 0.08;
 
+  const cleanWord = activeWord.replace(/[",.!?]/g, "");
+
   return (
-    <AbsoluteFill style={{ backgroundColor: "#1a1410" }}>
+    <AbsoluteFill style={{ backgroundColor: "#141216" }}>
       <Audio src={staticFile("audio/voice.wav")} />
 
-      <CanvasErrorBoundary fallback={<AbsoluteFill style={{ backgroundColor: "#3b2d22" }} />}>
+      <CanvasErrorBoundary fallback={<AbsoluteFill style={{ backgroundColor: "#26202b" }} />}>
         <ThreeCanvas
           width={width}
           height={height}
           gl={{ preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: false }}
         >
-          <Scene
-            timeSec={timeSec}
-            activeWord={activeWord}
-            mouthOpen={mouthOpen}
-            isSpeaking={isSpeaking}
-          />
+          <Scene timeSec={timeSec} mouthOpen={mouthOpen} isSpeaking={isSpeaking} />
         </ThreeCanvas>
       </CanvasErrorBoundary>
 
-      {activeWord ? (
+      {cleanWord ? (
         <div
           style={{
             position: "absolute",
-            top: "70%",
-            left: 0,
-            right: 0,
-            textAlign: "center",
-            color: "#ffffff",
-            fontSize: 96,
-            fontWeight: 900,
-            letterSpacing: 2,
-            textShadow:
-              "-4px -4px 0 #000, 4px -4px 0 #000, -4px 4px 0 #000, 4px 4px 0 #000",
-            fontFamily: "sans-serif",
+            top: "74%",
+            left: "8%",
+            right: "8%",
+            display: "flex",
+            justifyContent: "center",
           }}
         >
-          {activeWord.replace(/[",.!?]/g, "")}
+          <div
+            style={{
+              padding: "14px 36px",
+              borderRadius: 20,
+              backgroundColor: "rgba(14, 12, 16, 0.72)",
+              border: "3px solid rgba(255, 255, 255, 0.28)",
+              color: "#ffffff",
+              fontSize: 82,
+              fontWeight: 900,
+              letterSpacing: 1.5,
+              textShadow: "0 4px 12px rgba(0, 0, 0, 0.85)",
+              fontFamily: "sans-serif",
+              textAlign: "center",
+            }}
+          >
+            {cleanWord}
+          </div>
         </div>
       ) : null}
     </AbsoluteFill>
