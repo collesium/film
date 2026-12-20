@@ -4,6 +4,23 @@ import { ThreeCanvas } from "@remotion/three";
 import * as THREE from "three";
 import { CAMERA, STATIONS, TIMES, WORDS } from "../film/plan";
 
+class CanvasErrorBoundary extends React.Component<
+  { children: React.ReactNode; fallback: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode; fallback: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
 function makeCharacterTexture(label: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -11,7 +28,6 @@ function makeCharacterTexture(label: string): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d")!;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // Kalin konturlu basit 2D karakter karti (sahne isigindan bagimsiz)
   ctx.fillStyle = "#f2c6a0";
   ctx.strokeStyle = "#141414";
   ctx.lineWidth = 14;
@@ -64,7 +80,6 @@ const Scene: React.FC<{ timeSec: number }> = ({ timeSec }) => {
       <ambientLight intensity={0.85} />
       <directionalLight position={[5, 9, 6]} intensity={1.6} color="#fff1d6" />
 
-      {/* Kerpic oda zemini ve arka duvar */}
       <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[12, 12]} />
         <meshStandardMaterial color="#b88b62" />
@@ -74,19 +89,16 @@ const Scene: React.FC<{ timeSec: number }> = ({ timeSec }) => {
         <meshStandardMaterial color="#9e734e" />
       </mesh>
 
-      {/* Merkez odak nesnesi (taban / ocak temsili) */}
       <mesh position={[0, 0.45, 0]}>
         <cylinderGeometry args={[1.1, 1.3, 0.9, 24]} />
         <meshStandardMaterial color="#7d5a3c" />
       </mesh>
 
-      {/* Karakter karti (kendi isikli / meshBasicMaterial) */}
       <mesh position={[0, 1.45, 0.6]}>
         <planeGeometry args={[1.6, 1.6]} />
         <meshBasicMaterial map={charTex} transparent side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Aktif durak kamerasi */}
       <perspectiveCamera
         makeDefault
         fov={activeEvent.fovDeg}
@@ -113,11 +125,20 @@ export const ShortMain: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#1a1410" }}>
-      <ThreeCanvas width={width} height={height}>
-        <Scene timeSec={timeSec} />
-      </ThreeCanvas>
+      <CanvasErrorBoundary
+        fallback={
+          <AbsoluteFill style={{ backgroundColor: "#3b2d22" }} />
+        }
+      >
+        <ThreeCanvas
+          width={width}
+          height={height}
+          gl={{ preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: false }}
+        >
+          <Scene timeSec={timeSec} />
+        </ThreeCanvas>
+      </CanvasErrorBoundary>
 
-      {/* Tek kelimelik altyazi (~%70 yukseklikte) */}
       {activeWord ? (
         <div
           style={{

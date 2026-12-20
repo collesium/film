@@ -67,21 +67,23 @@ jobs:
           ls -la node_modules/.bin
           test -x node_modules/.bin/remotion
 
-      - name: Render vertical short with ANGLE / SwiftShader fallback
+      - name: Install Xvfb and Mesa libs for headless WebGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1-mesa 2>/dev/null || \
+            sudo apt-get install -y -qq xvfb libgl1 libegl1
+
+      - name: Render vertical short with ANGLE under Xvfb
         run: |
           mkdir -p out
-          ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
+          xvfb-run -a --server-args="-screen 0 1280x720x24" \
+            ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
             --gl=angle \
             --concurrency="${{ inputs.concurrency }}" \
-            --chromium-arg="--enable-webgl" \
-            --chromium-arg="--ignore-gpu-blocklist" \
             --chromium-arg="--use-gl=angle" \
-            --chromium-arg="--use-angle=swiftshader-webgl" \
+            --chromium-arg="--use-angle=swiftshader" \
             --chromium-arg="--enable-unsafe-swiftshader" \
-          || ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
-            --gl=swiftshader \
-            --concurrency="${{ inputs.concurrency }}" \
-            --chromium-arg="--enable-unsafe-swiftshader"
+            --chromium-arg="--ignore-gpu-blocklist"
 
       - uses: actions/upload-artifact@v4
         with:
