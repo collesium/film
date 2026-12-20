@@ -37,13 +37,13 @@
       color: #fff;
       font-size: 30px;
       font-weight: 800;
-      text-shadow: 0 3px 12px rgba(0,0,0,0.8);
+      text-shadow: 0 3px 12px rgba(0,0,0,0.85);
     }
     #badge {
       padding: 10px 24px;
       border-radius: 999px;
-      background: rgba(16, 14, 22, 0.78);
-      border: 2px solid rgba(255,255,255,0.28);
+      background: rgba(16, 14, 22, 0.82);
+      border: 2px solid rgba(255,255,255,0.3);
     }
     #progress-track {
       width: 100%;
@@ -69,10 +69,10 @@
     #sub-pill {
       padding: 20px 44px;
       border-radius: 999px;
-      background: rgba(14, 12, 18, 0.86);
-      border: 3px solid rgba(255, 255, 255, 0.32);
+      background: rgba(14, 12, 18, 0.88);
+      border: 3px solid rgba(255, 255, 255, 0.34);
       color: #fff;
-      font-size: 58px;
+      font-size: 56px;
       font-weight: 900;
       text-align: center;
       text-shadow: 0 4px 14px rgba(0,0,0,0.85);
@@ -95,48 +95,32 @@
   <script type="module">
     import * as THREE from "https://esm.sh/three@0.170.0";
 
-    const FALLBACK_SCENES = [
-      { id: "S01", start: 0,  end: 5,  tag: "ÇEKİM 01/12 · AÇILIŞ",      mood: "GUN_BASLANGIC", skill: "wave_intro",     caption: "BUGÜN MUTFAKTA İŞLER TERS", fromPos: [0.0, 4.8, 7.2],  toPos: [1.2, 3.8, 5.6],  fromLook: [0, 1.3, 0.2], toLook: [0.2, 1.2, 0.5], fov: 72 },
-      { id: "S02", start: 5,  end: 10, tag: "ÇEKİM 02/12 · KIVILCIM",     mood: "GUN_BASLANGIC", skill: "point_stove",    caption: "İLK KIVILCIM ÇAKTI",        fromPos: [-2.6, 2.3, 4.8], toPos: [-0.9, 1.8, 3.7], fromLook: [0.6, 1.2, 1.2], toLook: [1.5, 0.9, 2.0], fov: 63 },
-      { id: "S03", start: 10, end: 15, tag: "ÇEKİM 03/12 · YAKIN PLAN",   mood: "OGLEN_ACIK",    skill: "talk_gesture",   caption: "YERLİ YERİNDE Mİ?",       fromPos: [-0.9, 2.0, 2.9], toPos: [0.85, 2.2, 2.6], fromLook: [0, 1.72, 0.2],  toLook: [0, 1.78, 0.2],  fov: 52 },
-      { id: "S04", start: 15, end: 20, tag: "ÇEKİM 04/12 · TEZGÂH",      mood: "OGLEN_ACIK",    skill: "scan_left_right",caption: "KAVANOZLAR KAYDI",          fromPos: [-3.0, 1.5, 4.6], toPos: [2.8, 1.7, 4.4],  fromLook: [-0.5, 0.7, 2.2],toLook: [1.2, 0.8, 2.2], fov: 65 },
-      { id: "S05", start: 20, end: 25, tag: "ÇEKİM 05/12 · SOL RAF",      mood: "OGLEN_ACIK",    skill: "shrug_doubt",    caption: "BAHARAT KARIŞTI",           fromPos: [1.6, 2.7, 4.3],  toPos: [-1.9, 2.9, 3.4], fromLook: [-3.4, 2.6, -4], toLook: [-3.8, 2.7, -4], fov: 58 },
-      { id: "S06", start: 25, end: 30, tag: "ÇEKİM 06/12 · SAĞ RAF",      mood: "DONUS_AKSAM",   skill: "talk_gesture",   caption: "TARİF EKSİK",               fromPos: [-1.6, 2.6, 4.2], toPos: [2.1, 2.8, 3.3],  fromLook: [3.4, 2.4, -4],  toLook: [3.5, 2.5, -4],  fov: 58 },
-      { id: "S07", start: 30, end: 35, tag: "ÇEKİM 07/12 · YÖRÜNGE",    mood: "DONUS_AKSAM",   skill: "step_march",     caption: "SÜRE DARALIYOR",            fromPos: [3.5, 2.3, 5.2],  toPos: [-3.2, 2.1, 4.7], fromLook: [0, 1.7, -0.8],  toLook: [0, 1.5, 0.3],   fov: 67 },
-      { id: "S08", start: 35, end: 40, tag: "ÇEKİM 08/12 · GÖLGE",       mood: "DONUS_AKSAM",   skill: "alarm_pulse",    caption: "GÖLGELER UZADI",            fromPos: [0.0, 1.15, 5.9], toPos: [1.8, 3.5, 4.5],  fromLook: [0, 1.6, 0.3],   toLook: [0.6, 1.4, 1.1], fov: 70 },
-      { id: "S09", start: 40, end: 45, tag: "ÇEKİM 09/12 · OCAK",        mood: "SON_KARAR",     skill: "point_stove",    caption: "OCAK HARLANDI",             fromPos: [3.7, 1.9, 4.3],  toPos: [2.25, 1.25, 3.15],fromLook: [1.85, 0.72, 2.35],toLook: [1.85, 0.85, 2.35],fov: 54 },
-      { id: "S10", start: 45, end: 50, tag: "ÇEKİM 10/12 · BUHAR",       mood: "SON_KARAR",     skill: "shrug_doubt",    caption: "BUHAR YÜKSELİYOR",          fromPos: [0.7, 1.5, 4.0],  toPos: [-0.8, 3.4, 3.5], fromLook: [1.2, 1.3, 1.6], toLook: [0.5, 1.6, 0.9], fov: 64 },
-      { id: "S11", start: 50, end: 55, tag: "ÇEKİM 11/12 · KARAR",       mood: "SON_KARAR",     skill: "alarm_pulse",    caption: "SON KARAR ANI",             fromPos: [1.9, 1.75, 3.0], toPos: [-1.8, 1.95, 2.8],fromLook: [0, 1.65, 0.2],  toLook: [0.4, 1.5, 0.9], fov: 53 },
-      { id: "S12", start: 55, end: 60, tag: "ÇEKİM 12/12 · FİNAL",       mood: "SON_KARAR",     skill: "wave_intro",     caption: "BAŞTAN KURACAĞIZ",          fromPos: [-0.4, 2.2, 3.4], toPos: [0.0, 5.6, 8.6],  fromLook: [0, 1.5, 0.4],   toLook: [0, 1.2, 0.7],   fov: 76 },
+    const FPS = 30;
+    const DURATION = 60;
+    const WIDTH = 1080;
+    const HEIGHT = 1920;
+
+    const SCENES = [
+      { start: 0,  end: 5,  tag: "ÇEKİM 01/12 · AÇILIŞ",    mood: "GUN_BASLANGIC", skill: "wave_intro",      caption: "BUGÜN MUTFAKTA İŞLER TERS", fromPos: [0.0, 4.8, 7.2],   toPos: [1.5, 3.4, 5.2],   fromLook: [0, 1.3, 0.2],   toLook: [0.2, 1.2, 0.5],  fov: 72 },
+      { start: 5,  end: 10, tag: "ÇEKİM 02/12 · KIVILCIM",   mood: "GUN_BASLANGIC", skill: "point_stove",     caption: "İLK KIVILCIM ÇAKTI",        fromPos: [-2.8, 2.2, 4.6],  toPos: [-0.7, 1.7, 3.5],  fromLook: [0.6, 1.2, 1.2],   toLook: [1.85, 0.8, 2.35],fov: 62 },
+      { start: 10, end: 15, tag: "ÇEKİM 03/12 · YAKIN PLAN", mood: "OGLEN_ACIK",    skill: "talk_gesture",    caption: "YERLİ YERİNDE Mİ?",       fromPos: [-0.8, 2.0, 2.7],  toPos: [0.9, 2.25, 2.5],  fromLook: [0, 1.85, 0.2],    toLook: [0, 1.9, 0.2],    fov: 50 },
+      { start: 15, end: 20, tag: "ÇEKİM 04/12 · TEZGÂH",    mood: "OGLEN_ACIK",    skill: "scan_left_right", caption: "KAVANOZLAR KAYDI",          fromPos: [-3.2, 1.5, 4.5],  toPos: [3.2, 1.8, 4.3],   fromLook: [-0.6, 0.7, 2.2],  toLook: [1.8, 0.8, 2.2],  fov: 65 },
+      { start: 20, end: 25, tag: "ÇEKİM 05/12 · SOL RAF",    mood: "OGLEN_ACIK",    skill: "shrug_doubt",     caption: "BAHARAT KARIŞTI",           fromPos: [1.2, 2.7, 4.0],   toPos: [-2.1, 2.9, 2.8],  fromLook: [-3.4, 2.6, -4.1], toLook: [-3.4, 2.6, -4.1],fov: 56 },
+      { start: 25, end: 30, tag: "ÇEKİM 06/12 · SAĞ RAF",    mood: "DONUS_AKSAM",   skill: "talk_gesture",    caption: "TARİF EKSİK",               fromPos: [-1.2, 2.6, 4.0],  toPos: [2.1, 2.8, 2.8],   fromLook: [3.4, 2.4, -4.1],  toLook: [3.4, 2.4, -4.1], fov: 56 },
+      { start: 30, end: 35, tag: "ÇEKİM 07/12 · YÖRÜNGE",  mood: "DONUS_AKSAM",   skill: "step_march",      caption: "SÜRE DARALIYOR",            fromPos: [4.2, 2.3, 5.0],   toPos: [-4.2, 2.0, 4.6],  fromLook: [0, 1.7, -0.5],    toLook: [0, 1.4, 0.4],    fov: 68 },
+      { start: 35, end: 40, tag: "ÇEKİM 08/12 · GÖLGE",     mood: "DONUS_AKSAM",   skill: "alarm_pulse",     caption: "GÖLGELER UZADI",            fromPos: [0.0, 1.0, 6.0],   toPos: [2.2, 3.8, 4.4],   fromLook: [0, 1.6, 0.3],     toLook: [0.9, 1.2, 1.3],  fov: 72 },
+      { start: 40, end: 45, tag: "ÇEKİM 09/12 · OCAK",      mood: "SON_KARAR",     skill: "point_stove",     caption: "OCAK HARLANDI",             fromPos: [3.6, 1.9, 4.2],   toPos: [2.1, 1.25, 3.0],  fromLook: [1.85, 0.72, 2.35],toLook: [1.85, 0.85, 2.35],fov: 52 },
+      { start: 45, end: 50, tag: "ÇEKİM 10/12 · BUHAR",     mood: "SON_KARAR",     skill: "shrug_doubt",     caption: "BUHAR YÜKSELİYOR",          fromPos: [0.8, 1.6, 4.2],   toPos: [-1.1, 3.6, 3.6],  fromLook: [1.4, 1.2, 1.6],   toLook: [0.3, 1.6, 0.8],  fov: 64 },
+      { start: 50, end: 55, tag: "ÇEKİM 11/12 · KARAR",     mood: "SON_KARAR",     skill: "alarm_pulse",     caption: "SON KARAR ANI",             fromPos: [2.2, 1.75, 3.1],  toPos: [-2.2, 1.95, 2.9], fromLook: [0, 1.65, 0.2],    toLook: [0.5, 1.4, 0.9],  fov: 54 },
+      { start: 55, end: 60, tag: "ÇEKİM 12/12 · FİNAL",     mood: "SON_KARAR",     skill: "wave_intro",      caption: "BAŞTAN KURACAĞIZ",          fromPos: [-0.6, 2.1, 3.4],  toPos: [0.0, 6.2, 9.2],   fromLook: [0, 1.5, 0.4],     toLook: [0, 1.1, 0.8],    fov: 78 },
     ];
 
-    let story = { fps: 30, durationSec: 60, width: 1080, height: 1920, scenes: FALLBACK_SCENES };
-    try {
-      const r = await fetch("../film/story_60s.json");
-      if (r.ok) story = await r.json();
-    } catch (_) {}
-
-    const FPS = story.fps || 30;
-    const DURATION = story.durationSec || 60;
-    const WIDTH = story.width || 1080;
-    const HEIGHT = story.height || 1920;
-    const SCENES = story.scenes || FALLBACK_SCENES;
-
     const MOODS = {
-      GUN_BASLANGIC: { bg: 0x486581, dir: 0xfff1d6, int: 1.75 },
-      OGLEN_ACIK:    { bg: 0x5b7fa6, dir: 0xffe6c2, int: 2.0 },
-      DONUS_AKSAM:   { bg: 0x2b3954, dir: 0xc5d8f0, int: 1.55 },
-      SON_KARAR:     { bg: 0x1c1824, dir: 0xffd199, int: 2.25 },
+      GUN_BASLANGIC: { bg: 0x486581, dir: 0xfff1d6, int: 1.85 },
+      OGLEN_ACIK:    { bg: 0x5b7fa6, dir: 0xffe6c2, int: 2.05 },
+      DONUS_AKSAM:   { bg: 0x2b3954, dir: 0xc5d8f0, int: 1.65 },
+      SON_KARAR:     { bg: 0x1c1824, dir: 0xffd199, int: 2.3 },
     };
-
-    let amps = [];
-    try {
-      const r = await fetch("../public/audio/voice_amp.json");
-      if (r.ok) {
-        const j = await r.json();
-        if (Array.isArray(j.amps)) amps = j.amps;
-      }
-    } catch (_) {}
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(WIDTH, HEIGHT);
@@ -144,8 +128,8 @@
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(65, WIDTH / HEIGHT, 0.1, 100);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.92));
-    const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.8);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.9);
     dirLight.position.set(5, 9, 6);
     scene.add(dirLight);
 
@@ -153,21 +137,21 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.54, 0.8), new THREE.MeshStandardMaterial({ color: 0x4a3323 }));
-    counter.position.set(0, 0.27, 2.45);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.56, 0.85), new THREE.MeshStandardMaterial({ color: 0x4a3323 }));
+    counter.position.set(0, 0.28, 2.45);
     scene.add(counter);
 
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.46, 0.52, 22), new THREE.MeshStandardMaterial({ color: 0x363d47 }));
-    pot.position.set(1.85, 0.78, 2.35);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.54, 22), new THREE.MeshStandardMaterial({ color: 0x363d47 }));
+    pot.position.set(1.85, 0.8, 2.35);
     scene.add(pot);
 
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.24, 14), new THREE.MeshStandardMaterial({ color: 0xff8533, emissive: 0xff5500, emissiveIntensity: 1.6 }));
-    flame.position.set(1.85, 0.58, 2.35);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.28, 14), new THREE.MeshStandardMaterial({ color: 0xff8533, emissive: 0xff5500, emissiveIntensity: 1.8 }));
+    flame.position.set(1.85, 0.62, 2.35);
     scene.add(flame);
 
     const skillAura = new THREE.Mesh(
-      new THREE.TorusGeometry(0.85, 0.04, 12, 32),
-      new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xff6a00, emissiveIntensity: 1.5, transparent: true, opacity: 0.75 })
+      new THREE.TorusGeometry(0.95, 0.05, 12, 32),
+      new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xff6a00, emissiveIntensity: 1.6, transparent: true, opacity: 0.8 })
     );
     skillAura.position.set(0, 1.5, 0.2);
     scene.add(skillAura);
@@ -178,7 +162,7 @@
     ]) {
       const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.5), new THREE.MeshStandardMaterial({ color: 0x3b281c }));
       shelf.position.set(x, y - 0.3, z);
-      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.52, 16), new THREE.MeshStandardMaterial({ color }));
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.56, 16), new THREE.MeshStandardMaterial({ color }));
       jar.position.set(x, y, z);
       scene.add(shelf, jar);
     }
@@ -195,13 +179,6 @@
     torso.position.y = 0.22;
     charGroup.add(torso);
 
-    const collar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.09, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0xe5d7c1, polygonOffset: true, polygonOffsetFactor: -2 })
-    );
-    collar.position.set(0, 0.59, 0.01);
-    charGroup.add(collar);
-
     function makeArm(side) {
       const shoulder = new THREE.Group();
       shoulder.position.set(side * 0.49, 0.52, 0);
@@ -209,17 +186,14 @@
       const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.22, 6, 12), clothMat);
       upper.position.y = -0.19;
       shoulder.add(upper);
-
       const elbow = new THREE.Group();
       elbow.position.y = -0.38;
       const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.2, 6, 12), clothMat);
       fore.position.y = -0.17;
       elbow.add(fore);
-
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), skinMat);
       hand.position.y = -0.36;
       elbow.add(hand);
-
       shoulder.add(elbow);
       charGroup.add(shoulder);
       return { shoulder, elbow };
@@ -231,17 +205,14 @@
       const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.26, 6, 12), pantsMat);
       thigh.position.y = -0.22;
       hip.add(thigh);
-
       const knee = new THREE.Group();
       knee.position.y = -0.46;
       const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.24, 6, 12), pantsMat);
       shin.position.y = -0.21;
       knee.add(shin);
-
       const foot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.34), bootMat);
       foot.position.set(0, -0.45, 0.08);
       knee.add(foot);
-
       hip.add(knee);
       charGroup.add(hip);
       return { hip, knee };
@@ -276,12 +247,12 @@
     const smooth = (t) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
 
     function applySkill(skill, t, amp) {
-      const w = Math.sin(t * 7.5);
-      const walk = Math.sin(t * 4.5);
-      legL.hip.rotation.x = walk * 0.32;
-      legR.hip.rotation.x = -walk * 0.32;
-      legL.knee.rotation.x = Math.max(0, -walk) * 0.45;
-      legR.knee.rotation.x = Math.max(0, walk) * 0.45;
+      const w = Math.sin(t * 8.0);
+      const walk = Math.sin(t * 5.0);
+      legL.hip.rotation.x = walk * 0.38;
+      legR.hip.rotation.x = -walk * 0.38;
+      legL.knee.rotation.x = Math.max(0, -walk) * 0.5;
+      legR.knee.rotation.x = Math.max(0, walk) * 0.5;
 
       armL.shoulder.rotation.set(-0.35 - amp * 0.3, 0, 0.25 + amp * 0.25);
       armR.shoulder.rotation.set(-0.35 - amp * 0.3, 0, -0.25 - amp * 0.25);
@@ -289,24 +260,25 @@
       armR.elbow.rotation.x = -0.55;
 
       if (skill === "wave_intro") {
-        armR.shoulder.rotation.set(-1.35, 0, -0.45 + w * 0.35);
-        armR.elbow.rotation.x = -0.4 + w * 0.3;
+        armR.shoulder.rotation.set(-1.45, 0, -0.45 + w * 0.4);
+        armR.elbow.rotation.x = -0.4 + w * 0.35;
       } else if (skill === "point_stove") {
-        armR.shoulder.rotation.set(-1.1, -0.5, -0.2);
+        armR.shoulder.rotation.set(-1.15, -0.55, -0.2);
         armR.elbow.rotation.x = -0.15;
       } else if (skill === "shrug_doubt") {
-        armL.shoulder.rotation.set(-0.2, 0, 0.85);
-        armR.shoulder.rotation.set(-0.2, 0, -0.85);
-        headGroup.rotation.z = Math.sin(t * 5) * 0.14;
+        armL.shoulder.rotation.set(-0.2, 0, 0.9);
+        armR.shoulder.rotation.set(-0.2, 0, -0.9);
+        headGroup.rotation.z = Math.sin(t * 5.5) * 0.16;
       } else if (skill === "alarm_pulse") {
-        const s = 1 + Math.sin(t * 14) * 0.15;
+        const s = 1 + Math.sin(t * 14) * 0.18;
         skillAura.scale.set(s, s, 1);
       }
-      skillAura.rotation.z = t * 1.4;
+      skillAura.rotation.z = t * 1.6;
     }
 
     function renderFrame(frame) {
-      const t = Math.min(DURATION, frame / FPS);
+      const f = Number.isFinite(frame) ? Math.max(0, frame) : 0;
+      const t = Math.min(DURATION, f / FPS);
       const idx = Math.max(0, SCENES.findIndex((s) => t >= s.start && t < s.end));
       const sc = SCENES[idx] || SCENES[SCENES.length - 1];
       const u = smooth((t - sc.start) / Math.max(0.001, sc.end - sc.start));
@@ -316,19 +288,25 @@
       dirLight.color.setHex(md.dir);
       dirLight.intensity = md.int;
 
-      const dx = Math.sin(t * 1.5) * 0.25;
-      const dy = Math.cos(t * 1.2) * 0.16;
-      camera.position.set(lerp(sc.fromPos[0], sc.toPos[0], u) + dx, lerp(sc.fromPos[1], sc.toPos[1], u) + dy, lerp(sc.fromPos[2], sc.toPos[2], u));
-      camera.lookAt(lerp(sc.fromLook[0], sc.toLook[0], u), lerp(sc.fromLook[1], sc.toLook[1], u), lerp(sc.fromLook[2], sc.toLook[2], u));
-      camera.fov = sc.fov + Math.sin(t * 2.0) * 1.8;
+      camera.position.set(
+        lerp(sc.fromPos[0], sc.toPos[0], u),
+        lerp(sc.fromPos[1], sc.toPos[1], u),
+        lerp(sc.fromPos[2], sc.toPos[2], u)
+      );
+      camera.lookAt(
+        lerp(sc.fromLook[0], sc.toLook[0], u),
+        lerp(sc.fromLook[1], sc.toLook[1], u),
+        lerp(sc.fromLook[2], sc.toLook[2], u)
+      );
+      camera.fov = sc.fov;
       camera.updateProjectionMatrix();
 
-      const amp = amps[frame] ?? (Math.abs(Math.sin(t * 11)) * 0.65);
+      const amp = Math.abs(Math.sin(t * 11)) * 0.7;
       mouth.scale.y = Math.max(0.25, Math.min(2.6, amp * 2.4));
-      headGroup.rotation.y = Math.sin(t * 2.3) * 0.16;
-      charGroup.rotation.y = Math.cos(t * 1.2) * 0.15;
+      headGroup.rotation.y = Math.sin(t * 2.5) * 0.22;
+      charGroup.rotation.y = Math.cos(t * 1.4) * 0.25;
       applySkill(sc.skill, t, amp);
-      flame.scale.setScalar(0.85 + Math.sin(t * 16) * 0.22);
+      flame.scale.setScalar(0.85 + Math.sin(t * 16) * 0.25);
 
       badge.textContent = sc.tag;
       clock.textContent = `${t.toFixed(1)}s / ${DURATION.toFixed(1)}s`;
@@ -338,7 +316,9 @@
       renderer.render(scene, camera);
     }
 
-    window.__HF_SEEK__ = (frame) => renderFrame(frame);
+    window.__HF_SEEK__ = renderFrame;
+    window.__hf = Object.assign(window.__hf || {}, { seek: renderFrame });
+    window.seek = renderFrame;
     renderFrame(0);
   </script>
 </body>
