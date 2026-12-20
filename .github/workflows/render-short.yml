@@ -67,23 +67,13 @@ jobs:
           ls -la node_modules/.bin
           test -x node_modules/.bin/remotion
 
-      - name: Install Xvfb and Mesa libs for headless WebGL
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1-mesa 2>/dev/null || \
-            sudo apt-get install -y -qq xvfb libgl1 libegl1
-
-      - name: Render vertical short with ANGLE under Xvfb
+      - name: Render vertical short (swangle)
         run: |
           mkdir -p out
-          xvfb-run -a --server-args="-screen 0 1280x720x24" \
-            ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
-            --gl=angle \
+          ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
+            --gl=swangle \
             --concurrency="${{ inputs.concurrency }}" \
-            --chromium-arg="--use-gl=angle" \
-            --chromium-arg="--use-angle=swiftshader" \
-            --chromium-arg="--enable-unsafe-swiftshader" \
-            --chromium-arg="--ignore-gpu-blocklist"
+            --log-level=verbose
 
       - uses: actions/upload-artifact@v4
         with:
