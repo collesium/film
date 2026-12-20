@@ -67,12 +67,21 @@ jobs:
           ls -la node_modules/.bin
           test -x node_modules/.bin/remotion
 
-      - name: Render vertical short with ANGLE
+      - name: Render vertical short with ANGLE / SwiftShader fallback
         run: |
           mkdir -p out
           ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
             --gl=angle \
-            --concurrency="${{ inputs.concurrency }}"
+            --concurrency="${{ inputs.concurrency }}" \
+            --chromium-arg="--enable-webgl" \
+            --chromium-arg="--ignore-gpu-blocklist" \
+            --chromium-arg="--use-gl=angle" \
+            --chromium-arg="--use-angle=swiftshader-webgl" \
+            --chromium-arg="--enable-unsafe-swiftshader" \
+          || ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
+            --gl=swiftshader \
+            --concurrency="${{ inputs.concurrency }}" \
+            --chromium-arg="--enable-unsafe-swiftshader"
 
       - uses: actions/upload-artifact@v4
         with:
