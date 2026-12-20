@@ -3,87 +3,110 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=1080, height=1920, initial-scale=1" />
-  <title>HyperFrames Short</title>
+  <title>Short Lab 60s 12-Scene</title>
   <style>
     html, body {
       margin: 0;
       width: 1080px;
       height: 1920px;
       overflow: hidden;
-      background: #141216;
+      background: #121015;
       font-family: system-ui, -apple-system, sans-serif;
     }
     #stage { position: fixed; inset: 0; }
-    #hud {
+    #top-bar {
       position: fixed;
-      top: 72px;
-      left: 64px;
-      right: 64px;
+      top: 64px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      pointer-events: none;
+    }
+    #hud-row {
       display: flex;
       justify-content: space-between;
-      color: rgba(255,255,255,0.75);
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      pointer-events: none;
+      align-items: center;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.8);
+    }
+    #badge {
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(16, 14, 22, 0.78);
+      border: 2px solid rgba(255,255,255,0.28);
+    }
+    #progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.22);
+      overflow: hidden;
+    }
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #ff9d42;
     }
     #sub-wrap {
       position: fixed;
-      top: 74%;
-      left: 8%;
-      right: 8%;
+      top: 76%;
+      left: 6%;
+      right: 6%;
       display: flex;
       justify-content: center;
       pointer-events: none;
     }
     #sub-pill {
-      padding: 18px 44px;
+      padding: 20px 44px;
       border-radius: 999px;
-      background: rgba(14, 12, 16, 0.8);
-      border: 3px solid rgba(255, 255, 255, 0.28);
+      background: rgba(14, 12, 18, 0.86);
+      border: 3px solid rgba(255, 255, 255, 0.32);
       color: #fff;
-      font-size: 82px;
+      font-size: 58px;
       font-weight: 900;
+      text-align: center;
       text-shadow: 0 4px 14px rgba(0,0,0,0.85);
-      opacity: 0;
-      transition: opacity 80ms linear;
     }
   </style>
 </head>
 <body>
   <div id="stage"></div>
-  <div id="hud"><span id="station-label">S1_TAVAN</span><span id="time-label">00.0s</span></div>
+  <div id="top-bar">
+    <div id="hud-row">
+      <span id="badge">ÇEKİM 01/12</span>
+      <span id="clock">00.0s / 60.0s</span>
+    </div>
+    <div id="progress-track"><div id="progress-fill"></div></div>
+  </div>
   <div id="sub-wrap"><div id="sub-pill"></div></div>
 
   <script type="module">
     import * as THREE from "https://esm.sh/three@0.170.0";
 
-    const WIDTH = 1080, HEIGHT = 1920, FPS = 30;
-    const LINES = [
-      { start: 0.0, end: 5.5, station: "S1_TAVAN", mood: "GUN_BASLANGIC", text: "MUTFAKTA İŞLER" },
-      { start: 5.5, end: 14.0, station: "S2_ODAK", mood: "OGLEN_ACIK", text: "TEZGÂH SIRRI" },
-      { start: 14.0, end: 32.0, station: "S3_OCAK", mood: "DONUS_AKSAM", text: "KAZAN HARLANDI" },
-      { start: 32.0, end: 53.3, station: "S2_ODAK", mood: "SON_KARAR", text: "SON KARAR" },
-    ];
-
-    const STATIONS = {
-      S1_TAVAN: { pos: [0, 4.4, 6.4], look: [0, 1.2, 0.3], fov: 68 },
-      S2_ODAK:  { pos: [-1.1, 1.85, 3.7], look: [0, 1.45, 0.3], fov: 56 },
-      S3_OCAK:  { pos: [2.3, 2.0, 4.9], look: [0.8, 1.0, 1.5], fov: 62 },
-    };
+    const storyRes = await fetch("../film/story_60s.json");
+    const story = await storyRes.json();
+    const FPS = story.fps || 30;
+    const DURATION = story.durationSec || 60;
+    const WIDTH = story.width || 1080;
+    const HEIGHT = story.height || 1920;
+    const SCENES = story.scenes;
 
     const MOODS = {
-      GUN_BASLANGIC: { bg: 0x486581, dir: 0xfff1d6, int: 1.7 },
-      OGLEN_ACIK:    { bg: 0x5b7fa6, dir: 0xffe6c2, int: 1.95 },
-      DONUS_AKSAM:   { bg: 0x2b3954, dir: 0xc5d8f0, int: 1.5 },
-      SON_KARAR:     { bg: 0x1c1824, dir: 0xffd199, int: 2.15 },
+      GUN_BASLANGIC: { bg: 0x486581, dir: 0xfff1d6, int: 1.75 },
+      OGLEN_ACIK:    { bg: 0x5b7fa6, dir: 0xffe6c2, int: 2.0 },
+      DONUS_AKSAM:   { bg: 0x2b3954, dir: 0xc5d8f0, int: 1.55 },
+      SON_KARAR:     { bg: 0x1c1824, dir: 0xffd199, int: 2.25 },
     };
 
     let amps = [];
     try {
-      const res = await fetch("../public/audio/voice_amp.json");
-      if (res.ok) {
-        const j = await res.json();
+      const r = await fetch("../public/audio/voice_amp.json");
+      if (r.ok) {
+        const j = await r.json();
         if (Array.isArray(j.amps)) amps = j.amps;
       }
     } catch (_) {}
@@ -94,91 +117,198 @@
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(65, WIDTH / HEIGHT, 0.1, 100);
-    const ambient = new THREE.AmbientLight(0xffffff, 0.9);
-    const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.7);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.92));
+    const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.8);
     dirLight.position.set(5, 9, 6);
-    scene.add(ambient, dirLight);
+    scene.add(dirLight);
 
-    // Zemin & tezgâh & kazan
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0x8f6b4d }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.MeshStandardMaterial({ color: 0x8f6b4d }));
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.52, 0.75), new THREE.MeshStandardMaterial({ color: 0x4a3323 }));
-    counter.position.set(0, 0.26, 2.45);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.54, 0.8), new THREE.MeshStandardMaterial({ color: 0x4a3323 }));
+    counter.position.set(0, 0.27, 2.45);
     scene.add(counter);
 
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.48, 20), new THREE.MeshStandardMaterial({ color: 0x363d47 }));
-    pot.position.set(1.85, 0.74, 2.35);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.46, 0.52, 22), new THREE.MeshStandardMaterial({ color: 0x363d47 }));
+    pot.position.set(1.85, 0.78, 2.35);
     scene.add(pot);
 
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0xff8533, emissive: 0xff5500, emissiveIntensity: 1.5 }));
-    flame.position.set(1.85, 0.54, 2.35);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.24, 14), new THREE.MeshStandardMaterial({ color: 0xff8533, emissive: 0xff5500, emissiveIntensity: 1.6 }));
+    flame.position.set(1.85, 0.58, 2.35);
     scene.add(flame);
 
-    // Karakter (dış omuz pivotu + şapka + ağız)
+    const skillAura = new THREE.Mesh(
+      new THREE.TorusGeometry(0.85, 0.04, 12, 32),
+      new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xff6a00, emissiveIntensity: 1.5, transparent: true, opacity: 0.75 })
+    );
+    skillAura.position.set(0, 1.5, 0.2);
+    scene.add(skillAura);
+
+    for (const [x, y, z, color] of [
+      [-3.4, 2.6, -4.1, 0x4e7c8a],
+      [3.4, 2.4, -4.1, 0x9e4d3b],
+    ]) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.5), new THREE.MeshStandardMaterial({ color: 0x3b281c }));
+      shelf.position.set(x, y - 0.3, z);
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.52, 16), new THREE.MeshStandardMaterial({ color }));
+      jar.position.set(x, y, z);
+      scene.add(shelf, jar);
+    }
+
+    // Eklemli karakter (omuz/dirsek/el + kalça/diz/ayak + şapka + ağız)
     const charGroup = new THREE.Group();
     charGroup.position.set(0, 1.05, 0.2);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.84, 0.38), new THREE.MeshStandardMaterial({ color: 0x2d5282 }));
-    body.position.y = 0.12;
-    charGroup.add(body);
 
-    const makeArm = (side) => {
-      const g = new THREE.Group();
-      g.position.set(side * 0.56, 0.42, 0);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.16), new THREE.MeshStandardMaterial({ color: 0x2d5282 }));
-      m.position.y = -0.26;
-      g.add(m);
-      charGroup.add(g);
-      return g;
-    };
-    const leftArm = makeArm(-1);
-    const rightArm = makeArm(1);
+    const clothMat = new THREE.MeshStandardMaterial({ color: 0x2d5282, roughness: 0.7 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x233044, roughness: 0.8 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c6a0, roughness: 0.65 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x2b1e16, roughness: 0.85 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.78, 0.4), clothMat);
+    torso.position.y = 0.22;
+    charGroup.add(torso);
+
+    const collar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.09, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0xe5d7c1, polygonOffset: true, polygonOffsetFactor: -2 })
+    );
+    collar.position.set(0, 0.59, 0.01);
+    charGroup.add(collar);
+
+    function makeArm(side) {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.49, 0.52, 0);
+      shoulder.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), clothMat));
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.22, 6, 12), clothMat);
+      upper.position.y = -0.19;
+      shoulder.add(upper);
+
+      const elbow = new THREE.Group();
+      elbow.position.y = -0.38;
+      const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.2, 6, 12), clothMat);
+      fore.position.y = -0.17;
+      elbow.add(fore);
+
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), skinMat);
+      hand.position.y = -0.36;
+      elbow.add(hand);
+
+      shoulder.add(elbow);
+      charGroup.add(shoulder);
+      return { shoulder, elbow };
+    }
+
+    function makeLeg(side) {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.21, -0.14, 0);
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.26, 6, 12), pantsMat);
+      thigh.position.y = -0.22;
+      hip.add(thigh);
+
+      const knee = new THREE.Group();
+      knee.position.y = -0.46;
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.24, 6, 12), pantsMat);
+      shin.position.y = -0.21;
+      knee.add(shin);
+
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.34), bootMat);
+      foot.position.set(0, -0.45, 0.08);
+      knee.add(foot);
+
+      hip.add(knee);
+      charGroup.add(hip);
+      return { hip, knee };
+    }
+
+    const armL = makeArm(-1);
+    const armR = makeArm(1);
+    const legL = makeLeg(-1);
+    const legR = makeLeg(1);
 
     const headGroup = new THREE.Group();
-    headGroup.position.y = 0.92;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 24, 24), new THREE.MeshStandardMaterial({ color: 0xf2c6a0 }));
+    headGroup.position.y = 0.98;
+    headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.39, 24, 24), skinMat));
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(0.425, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
-      new THREE.MeshStandardMaterial({ color: 0x35251b })
+      new THREE.MeshStandardMaterial({ color: 0x35251b, polygonOffset: true, polygonOffsetFactor: -1 })
     );
     cap.position.set(0, 0.06, -0.02);
     cap.rotation.x = -0.14;
     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.06), new THREE.MeshStandardMaterial({ color: 0x2b0d0d }));
     mouth.position.set(0, -0.14, 0.38);
-    headGroup.add(head, cap, mouth);
+    headGroup.add(cap, mouth);
     charGroup.add(headGroup);
     scene.add(charGroup);
 
+    const badge = document.getElementById("badge");
+    const clock = document.getElementById("clock");
+    const fill = document.getElementById("progress-fill");
     const pill = document.getElementById("sub-pill");
-    const stationEl = document.getElementById("station-label");
-    const timeEl = document.getElementById("time-label");
+
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (t) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
+
+    function applySkill(skill, t, amp) {
+      const w = Math.sin(t * 7.5);
+      const walk = Math.sin(t * 4.5);
+      legL.hip.rotation.x = walk * 0.32;
+      legR.hip.rotation.x = -walk * 0.32;
+      legL.knee.rotation.x = Math.max(0, -walk) * 0.45;
+      legR.knee.rotation.x = Math.max(0, walk) * 0.45;
+
+      // Varsayılan konuşma kolları
+      armL.shoulder.rotation.set(-0.35 - amp * 0.3, 0, 0.25 + amp * 0.25);
+      armR.shoulder.rotation.set(-0.35 - amp * 0.3, 0, -0.25 - amp * 0.25);
+      armL.elbow.rotation.x = -0.55;
+      armR.elbow.rotation.x = -0.55;
+
+      if (skill === "wave_intro") {
+        armR.shoulder.rotation.set(-1.35, 0, -0.45 + w * 0.35);
+        armR.elbow.rotation.x = -0.4 + w * 0.3;
+      } else if (skill === "point_stove") {
+        armR.shoulder.rotation.set(-1.1, -0.5, -0.2);
+        armR.elbow.rotation.x = -0.15;
+      } else if (skill === "shrug_doubt") {
+        armL.shoulder.rotation.set(-0.2, 0, 0.85);
+        armR.shoulder.rotation.set(-0.2, 0, -0.85);
+        headGroup.rotation.z = Math.sin(t * 5) * 0.14;
+      } else if (skill === "alarm_pulse") {
+        const s = 1 + Math.sin(t * 14) * 0.15;
+        skillAura.scale.set(s, s, 1);
+      }
+      skillAura.rotation.z = t * 1.4;
+    }
 
     function renderFrame(frame) {
-      const t = frame / FPS;
-      const seg = LINES.find((l) => t >= l.start && t < l.end) || LINES[LINES.length - 1];
-      const st = STATIONS[seg.station];
-      const md = MOODS[seg.mood];
+      const t = Math.min(DURATION, frame / FPS);
+      const idx = Math.max(0, SCENES.findIndex((s) => t >= s.start && t < s.end));
+      const sc = SCENES[idx] || SCENES[SCENES.length - 1];
+      const u = smooth((t - sc.start) / Math.max(0.001, sc.end - sc.start));
+      const md = MOODS[sc.mood] || MOODS.GUN_BASLANGIC;
 
       scene.background = new THREE.Color(md.bg);
       dirLight.color.setHex(md.dir);
       dirLight.intensity = md.int;
 
-      camera.position.set(...st.pos);
-      camera.lookAt(...st.look);
-      camera.fov = st.fov;
+      const dx = Math.sin(t * 1.5) * 0.25;
+      const dy = Math.cos(t * 1.2) * 0.16;
+      camera.position.set(lerp(sc.fromPos[0], sc.toPos[0], u) + dx, lerp(sc.fromPos[1], sc.toPos[1], u) + dy, lerp(sc.fromPos[2], sc.toPos[2], u));
+      camera.lookAt(lerp(sc.fromLook[0], sc.toLook[0], u), lerp(sc.fromLook[1], sc.toLook[1], u), lerp(sc.fromLook[2], sc.toLook[2], u));
+      camera.fov = sc.fov + Math.sin(t * 2.0) * 1.8;
       camera.updateProjectionMatrix();
 
       const amp = amps[frame] ?? (Math.abs(Math.sin(t * 11)) * 0.65);
-      mouth.scale.y = Math.max(0.2, Math.min(2.4, amp * 2.2));
-      leftArm.rotation.z = 0.25 + Math.sin(t * 5.6) * 0.35;
-      rightArm.rotation.z = -0.25 - Math.cos(t * 5.0) * 0.35;
-      flame.scale.setScalar(0.85 + Math.sin(t * 15) * 0.2);
+      mouth.scale.y = Math.max(0.25, Math.min(2.6, amp * 2.4));
+      headGroup.rotation.y = Math.sin(t * 2.3) * 0.16;
+      charGroup.rotation.y = Math.cos(t * 1.2) * 0.15;
+      applySkill(sc.skill, t, amp);
+      flame.scale.setScalar(0.85 + Math.sin(t * 16) * 0.22);
 
-      stationEl.textContent = seg.station;
-      timeEl.textContent = `${t.toFixed(1)}s`;
-      pill.textContent = seg.text;
-      pill.style.opacity = amp > 0.08 ? "1" : "0.65";
+      badge.textContent = sc.tag;
+      clock.textContent = `${t.toFixed(1)}s / ${DURATION.toFixed(1)}s`;
+      fill.style.width = `${(t / DURATION) * 100}%`;
+      pill.textContent = sc.caption;
 
       renderer.render(scene, camera);
     }
