@@ -125,3 +125,7 @@ export const NAMED: Record<string, { station: StationId; wordIndex: number; veri
   ocak: { station: "S3_OCAK", wordIndex: wi("ocak"), verified: false },
   komsu: { station: "S3_OCAK", wordIndex: wi("komşu,"), verified: false },
 };
+
+export const WORDS = [
+  "Bugün", "mutfakta", "işler", "hiç", "göründüğü", "gibi", "değil.", "Sabah", "erken", "kalktım,", "ocağın", "altını", "yaktım", "ama", "kazan", "başka", "telden", "çaldı.", "Tavan", "açısından", "bakınca", "her", "şey", "yerli", "yerinde", "sanıyorsun.", "Sonra", "tezgâha", "iniyorsun,", "raflardaki", "kavanozlar", "yer", "değiştirmiş,", "kokular", "karışmış.", "Öğlen", "ışığı", "girince", "asıl", "detay", "ortaya", "çıktı:", "tarif", "eksik,", "süre", "dar.", "Akşam", "dönüşünde", "gölgeler", "uzadı,", "ocak", "kendi", "kendine", "harlandı.", "Şimdi", "son", "karar", "anı:", "ya", "ateşi", "kısacağız", "ya", "da", "bu", "kazanı", "baştan", "kuracağız."
+];
