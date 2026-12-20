@@ -59,13 +59,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
 
-      - name: Install dependencies (lockfile)
-        run: npm ci --no-audit --no-fund
-
-      - name: Verify Remotion CLI binary
+      - name: Install dependencies
         run: |
+          rm -rf node_modules
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
           ls -la node_modules/.bin
           test -x node_modules/.bin/remotion
 

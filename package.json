@@ -17,6 +17,7 @@
     "three": "0.181.2"
   },
   "devDependencies": {
+    "@remotion/cli": "^4.0.0",
     "@types/react": "19.0.0",
     "@types/three": "0.181.0",
     "typescript": "5.7.2"
