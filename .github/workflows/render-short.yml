@@ -10,7 +10,7 @@ on:
       concurrency:
         description: "Render concurrency (bellek icin 1-2 onerilir)"
         required: true
-        default: "2"
+        default: "1"
       font_path:
         description: "Turkce karakter (g, s, i, I) iceren TTF/OTF font yolu"
         required: true
@@ -62,12 +62,17 @@ jobs:
           cache: "npm"
 
       - name: Install dependencies (lockfile)
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify Remotion CLI binary
+        run: |
+          ls -la node_modules/.bin
+          test -x node_modules/.bin/remotion
 
       - name: Render vertical short with ANGLE
         run: |
           mkdir -p out
-          npx remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
+          ./node_modules/.bin/remotion render src/index.ts "${{ inputs.composition }}" out/final.mp4 \
             --gl=angle \
             --concurrency="${{ inputs.concurrency }}"
 
